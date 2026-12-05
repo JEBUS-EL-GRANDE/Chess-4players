@@ -1,0 +1,434 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public player profile, Elo rating (default 1500), and detailed 4-player chess statistics without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "avatarColor": {
+          "type": "string",
+          "enum": ["red", "blue", "yellow", "green"]
+        },
+        "elo": {
+          "type": "integer"
+        },
+        "peakElo": {
+          "type": "integer"
+        },
+        "eloHistory": {
+          "type": "array",
+          "description": "Bounded list of up to 30 recent Elo ratings."
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "podiums": {
+          "type": "integer"
+        },
+        "thirdPlaces": {
+          "type": "integer"
+        },
+        "fourthPlaces": {
+          "type": "integer"
+        },
+        "totalPoints": {
+          "type": "integer"
+        },
+        "captures": {
+          "type": "integer"
+        },
+        "checkmates": {
+          "type": "integer"
+        },
+        "colorWins": {
+          "type": "object"
+        },
+        "colorGames": {
+          "type": "object"
+        },
+        "isPublicProfile": {
+          "type": "boolean"
+        },
+        "lastMatchId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "avatarColor",
+        "elo",
+        "peakElo",
+        "eloHistory",
+        "gamesPlayed",
+        "wins",
+        "podiums",
+        "thirdPlaces",
+        "fourthPlaces",
+        "totalPoints",
+        "captures",
+        "checkmates",
+        "colorWins",
+        "colorGames",
+        "isPublicProfile",
+        "lastMatchId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateUser": {
+      "title": "PrivateUser",
+      "description": "Isolated PII storage for authenticated user email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "BotProfile": {
+      "title": "BotProfile",
+      "description": "Persistent AI bot profile with configured difficulty level and shared Elo starting at 1500.",
+      "type": "object",
+      "properties": {
+        "botId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "level": {
+          "type": "string",
+          "enum": ["novato", "tactico", "maestro", "gran_maestro"]
+        },
+        "elo": {
+          "type": "integer"
+        },
+        "peakElo": {
+          "type": "integer"
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "podiums": {
+          "type": "integer"
+        },
+        "captures": {
+          "type": "integer"
+        },
+        "checkmates": {
+          "type": "integer"
+        },
+        "isBot": {
+          "type": "boolean"
+        },
+        "lastMatchId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "botId",
+        "displayName",
+        "level",
+        "elo",
+        "peakElo",
+        "gamesPlayed",
+        "wins",
+        "podiums",
+        "captures",
+        "checkmates",
+        "isBot",
+        "lastMatchId",
+        "updatedAt"
+      ]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Real-time 4-player chess room state, 14x14 board map, seat assignments, and turn progression.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "playing", "finished"]
+        },
+        "hostUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded up to 4 human UIDs seated in the room."
+        },
+        "seats": {
+          "type": "object"
+        },
+        "pieces": {
+          "type": "object",
+          "description": "Map of board square coordinate (e.g. 'd1') to piece code (e.g. 'rR')."
+        },
+        "turn": {
+          "type": "string",
+          "enum": ["red", "blue", "yellow", "green"]
+        },
+        "moveCount": {
+          "type": "integer"
+        },
+        "castling": {
+          "type": "object"
+        },
+        "enPassant": {
+          "type": "object"
+        },
+        "lastMove": {
+          "type": "object"
+        },
+        "recentMoves": {
+          "type": "array",
+          "description": "Bounded list of up to 40 recent move strings."
+        },
+        "eliminated": {
+          "type": "array",
+          "description": "Bounded list of up to 4 eliminated seat colors."
+        },
+        "winnerColor": {
+          "type": "string",
+          "enum": ["", "red", "blue", "yellow", "green", "draw"]
+        },
+        "matchRecorded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roomId",
+        "title",
+        "visibility",
+        "status",
+        "hostUid",
+        "memberUids",
+        "seats",
+        "pieces",
+        "turn",
+        "moveCount",
+        "castling",
+        "recentMoves",
+        "eliminated",
+        "winnerColor",
+        "matchRecorded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Real-time chat message inside a game room.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "roomId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "senderUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "senderColor": {
+          "type": "string",
+          "enum": ["red", "blue", "yellow", "green", "spectator"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "messageId",
+        "roomId",
+        "senderUid",
+        "senderName",
+        "senderColor",
+        "text",
+        "createdAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable completed 4-player match record with placements, points, and Elo deltas.",
+      "type": "object",
+      "properties": {
+        "matchId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "roomId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "hostUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Up to 4 human participant UIDs."
+        },
+        "winnerColor": {
+          "type": "string",
+          "enum": ["red", "blue", "yellow", "green", "draw"]
+        },
+        "totalMoves": {
+          "type": "integer"
+        },
+        "durationSeconds": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "results": {
+          "type": "array",
+          "description": "Exactly 4 seat outcome objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "matchId",
+        "roomId",
+        "title",
+        "hostUid",
+        "participantUids",
+        "winnerColor",
+        "totalMoves",
+        "durationSeconds",
+        "isPublic",
+        "results",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public non-PII player ranking and statistics."
+    },
+    "/users_private/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateUser" },
+      "description": "Private PII document isolated to the owning user."
+    },
+    "/bots/{botId}": {
+      "schema": { "$ref": "#/entities/BotProfile" },
+      "description": "Persistent AI bot profiles starting at Elo 1500."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Real-time 4-player chess rooms and synchronized game boards."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Real-time room chat subcollection gated by parent room membership."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Immutable completed match history and Elo changes."
+    }
+  }
+}

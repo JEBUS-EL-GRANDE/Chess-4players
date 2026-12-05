@@ -1,0 +1,8 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ChessArenaApp } from '../components/ChessArenaApp';
+---
+
+<BaseLayout>
+  <ChessArenaApp client:only="react" />
+</BaseLayout>

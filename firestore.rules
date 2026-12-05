@@ -1,0 +1,433 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSeatColor(c) {
+      return c in ['red', 'blue', 'yellow', 'green'];
+    }
+
+    function isValidColorCounterMap(m) {
+      return m is map
+        && m.keys().hasAll(['red', 'blue', 'yellow', 'green'])
+        && m.keys().hasOnly(['red', 'blue', 'yellow', 'green'])
+        && m.red is int && m.red >= 0
+        && m.blue is int && m.blue >= 0
+        && m.yellow is int && m.yellow >= 0
+        && m.green is int && m.green >= 0;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPlayer(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'avatarColor', 'elo', 'peakElo', 'eloHistory',
+          'gamesPlayed', 'wins', 'podiums', 'thirdPlaces', 'fourthPlaces',
+          'totalPoints', 'captures', 'checkmates', 'colorWins', 'colorGames',
+          'isPublicProfile', 'lastMatchId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'avatarColor', 'elo', 'peakElo', 'eloHistory',
+          'gamesPlayed', 'wins', 'podiums', 'thirdPlaces', 'fourthPlaces',
+          'totalPoints', 'captures', 'checkmates', 'colorWins', 'colorGames',
+          'isPublicProfile', 'lastMatchId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 32
+        && isSeatColor(data.avatarColor)
+        && data.elo is int && data.elo >= 100 && data.elo <= 4000
+        && data.peakElo is int && data.peakElo >= 100 && data.peakElo <= 4000
+        && data.eloHistory is list && data.eloHistory.size() >= 1 && data.eloHistory.size() <= 30 && data.eloHistory[0] is int
+        && data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 100000
+        && data.wins is int && data.wins >= 0 && data.wins <= data.gamesPlayed
+        && data.podiums is int && data.podiums >= 0 && data.podiums <= data.gamesPlayed
+        && data.thirdPlaces is int && data.thirdPlaces >= 0 && data.thirdPlaces <= data.gamesPlayed
+        && data.fourthPlaces is int && data.fourthPlaces >= 0 && data.fourthPlaces <= data.gamesPlayed
+        && data.totalPoints is int && data.totalPoints >= 0
+        && data.captures is int && data.captures >= 0
+        && data.checkmates is int && data.checkmates >= 0
+        && isValidColorCounterMap(data.colorWins)
+        && isValidColorCounterMap(data.colorGames)
+        && data.isPublicProfile == true
+        && data.lastMatchId is string && data.lastMatchId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBot(data) {
+      return data.keys().hasAll([
+          'botId', 'displayName', 'level', 'elo', 'peakElo',
+          'gamesPlayed', 'wins', 'podiums', 'captures', 'checkmates',
+          'isBot', 'lastMatchId', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'botId', 'displayName', 'level', 'elo', 'peakElo',
+          'gamesPlayed', 'wins', 'podiums', 'captures', 'checkmates',
+          'isBot', 'lastMatchId', 'updatedAt'
+        ])
+        && isValidId(data.botId)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40
+        && data.level in ['novato', 'tactico', 'maestro', 'gran_maestro']
+        && data.elo is int && data.elo >= 100 && data.elo <= 4000
+        && data.peakElo is int && data.peakElo >= 100 && data.peakElo <= 4000
+        && data.gamesPlayed is int && data.gamesPlayed >= 0
+        && data.wins is int && data.wins >= 0 && data.wins <= data.gamesPlayed
+        && data.podiums is int && data.podiums >= 0 && data.podiums <= data.gamesPlayed
+        && data.captures is int && data.captures >= 0
+        && data.checkmates is int && data.checkmates >= 0
+        && data.isBot == true
+        && data.lastMatchId is string && data.lastMatchId.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+          'roomId', 'title', 'visibility', 'status', 'hostUid', 'memberUids',
+          'seats', 'pieces', 'turn', 'moveCount', 'castling', 'recentMoves',
+          'eliminated', 'winnerColor', 'matchRecorded', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomId', 'title', 'visibility', 'status', 'hostUid', 'memberUids',
+          'seats', 'pieces', 'turn', 'moveCount', 'castling', 'enPassant',
+          'lastMove', 'recentMoves', 'eliminated', 'winnerColor', 'matchRecorded',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.roomId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 60
+        && data.visibility in ['public', 'private']
+        && data.status in ['waiting', 'playing', 'finished']
+        && isValidId(data.hostUid)
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 && data.memberUids[0] is string
+        && data.seats is map
+        && data.seats.keys().hasAll(['red', 'blue', 'yellow', 'green'])
+        && data.seats.keys().hasOnly(['red', 'blue', 'yellow', 'green'])
+        && data.seats.red is map && data.seats.blue is map && data.seats.yellow is map && data.seats.green is map
+        && data.pieces is map && data.pieces.size() <= 64
+        && isSeatColor(data.turn)
+        && data.moveCount is int && data.moveCount >= 0 && data.moveCount <= 3000
+        && data.castling is map
+        && (!('enPassant' in data) || data.enPassant == null || data.enPassant is map)
+        && (!('lastMove' in data) || data.lastMove == null || data.lastMove is map)
+        && data.recentMoves is list && data.recentMoves.size() <= 40
+        && (data.recentMoves.size() == 0 || data.recentMoves[0] is string)
+        && data.eliminated is list && data.eliminated.size() <= 4
+        && (data.eliminated.size() == 0 || data.eliminated[0] is string)
+        && data.winnerColor in ['', 'red', 'blue', 'yellow', 'green', 'draw']
+        && data.matchRecorded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, roomId) {
+      return data.keys().hasAll(['messageId', 'roomId', 'senderUid', 'senderName', 'senderColor', 'text', 'createdAt'])
+        && data.keys().hasOnly(['messageId', 'roomId', 'senderUid', 'senderName', 'senderColor', 'text', 'createdAt'])
+        && isValidId(data.messageId)
+        && data.roomId == roomId
+        && data.senderUid == request.auth.uid
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 32
+        && data.senderColor in ['red', 'blue', 'yellow', 'green', 'spectator']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll([
+          'matchId', 'roomId', 'title', 'hostUid', 'participantUids',
+          'winnerColor', 'totalMoves', 'durationSeconds', 'isPublic', 'results', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'matchId', 'roomId', 'title', 'hostUid', 'participantUids',
+          'winnerColor', 'totalMoves', 'durationSeconds', 'isPublic', 'results', 'createdAt'
+        ])
+        && isValidId(data.matchId)
+        && isValidId(data.roomId)
+        && data.matchId == data.roomId
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 60
+        && isValidId(data.hostUid)
+        && data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 4 && data.participantUids[0] is string
+        && data.winnerColor in ['red', 'blue', 'yellow', 'green', 'draw']
+        && data.totalMoves is int && data.totalMoves >= 0 && data.totalMoves <= 3000
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && data.isPublic is bool
+        && data.results is list && data.results.size() == 4
+        && data.results[0] is map && data.results[1] is map && data.results[2] is map && data.results[3] is map
+        && data.createdAt is timestamp;
+    }
+
+    function isRoomMember(roomId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/rooms/$(roomId))
+        && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public Player Profiles (No PII)
+    match /players/{playerId} {
+      allow get: if isSignedIn() && isValidId(playerId);
+      allow list: if isSignedIn() && resource.data.isPublicProfile == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(playerId)
+        && request.auth.uid == playerId
+        && isValidPlayer(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().elo == 1500
+        && incoming().peakElo == 1500
+        && incoming().gamesPlayed == 0
+        && incoming().wins == 0
+        && incoming().podiums == 0
+        && incoming().thirdPlaces == 0
+        && incoming().fourthPlaces == 0
+        && incoming().totalPoints == 0
+        && incoming().captures == 0
+        && incoming().checkmates == 0
+        && incoming().lastMatchId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(playerId)
+        && isValidPlayer(incoming())
+        && incoming().uid == existing().uid
+        && incoming().isPublicProfile == existing().isPublicProfile
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Owner edits profile displayName or avatarColor
+          (
+            request.auth.uid == playerId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarColor', 'updatedAt'])
+          )
+          ||
+          // Action B: Room participant applies bounded Elo/stats update for a finished match
+          (
+            incoming().lastMatchId != ''
+            && incoming().lastMatchId != existing().lastMatchId
+            && isValidId(incoming().lastMatchId)
+            && incoming().gamesPlayed == existing().gamesPlayed + 1
+            && incoming().elo >= existing().elo - 80
+            && incoming().elo <= existing().elo + 80
+            && incoming().peakElo >= existing().peakElo
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'elo', 'peakElo', 'eloHistory', 'gamesPlayed', 'wins', 'podiums',
+              'thirdPlaces', 'fourthPlaces', 'totalPoints', 'captures', 'checkmates',
+              'colorWins', 'colorGames', 'lastMatchId', 'updatedAt'
+            ])
+            && exists(/databases/$(database)/documents/rooms/$(incoming().lastMatchId))
+            && get(/databases/$(database)/documents/rooms/$(incoming().lastMatchId)).data.status == 'finished'
+            && request.auth.uid in get(/databases/$(database)/documents/rooms/$(incoming().lastMatchId)).data.memberUids
+            && playerId in get(/databases/$(database)/documents/rooms/$(incoming().lastMatchId)).data.memberUids
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 2. Private User PII
+    match /users_private/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPrivateUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPrivateUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 3. Persistent Bots (Default Elo 1500)
+    match /bots/{botId} {
+      allow get: if isSignedIn() && isValidId(botId);
+      allow list: if isSignedIn() && resource.data.isBot == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(botId)
+        && isValidBot(incoming())
+        && incoming().botId == botId
+        && incoming().elo == 1500
+        && incoming().peakElo == 1500
+        && incoming().gamesPlayed == 0
+        && incoming().wins == 0
+        && incoming().podiums == 0
+        && incoming().captures == 0
+        && incoming().checkmates == 0
+        && incoming().lastMatchId == ''
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(botId)
+        && isValidBot(incoming())
+        && incoming().botId == existing().botId
+        && incoming().level == existing().level
+        && incoming().isBot == existing().isBot
+        && incoming().lastMatchId != ''
+        && incoming().lastMatchId != existing().lastMatchId
+        && isValidId(incoming().lastMatchId)
+        && incoming().gamesPlayed == existing().gamesPlayed + 1
+        && incoming().elo >= existing().elo - 80
+        && incoming().elo <= existing().elo + 80
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'elo', 'peakElo', 'gamesPlayed', 'wins', 'podiums', 'captures', 'checkmates', 'lastMatchId', 'updatedAt'
+        ])
+        && exists(/databases/$(database)/documents/rooms/$(incoming().lastMatchId))
+        && get(/databases/$(database)/documents/rooms/$(incoming().lastMatchId)).data.status == 'finished'
+        && request.auth.uid in get(/databases/$(database)/documents/rooms/$(incoming().lastMatchId)).data.memberUids;
+
+      allow delete: if false;
+    }
+
+    // 4. Game Rooms
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && (resource.data.visibility == 'public' || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isVerifiedUser()
+        && isValidId(roomId)
+        && isValidRoom(incoming())
+        && incoming().roomId == roomId
+        && incoming().hostUid == request.auth.uid
+        && request.auth.uid in incoming().memberUids
+        && incoming().status == 'waiting'
+        && incoming().matchRecorded == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(roomId)
+        && isValidRoom(incoming())
+        && incoming().roomId == existing().roomId
+        && incoming().hostUid == existing().hostUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Join or leave waiting room seat
+          (
+            existing().status == 'waiting'
+            && incoming().status == 'waiting'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['seats', 'memberUids', 'updatedAt'])
+            && (request.auth.uid in incoming().memberUids || request.auth.uid in existing().memberUids)
+          )
+          ||
+          // Action 2: Host manages bots or starts game
+          (
+            existing().status == 'waiting'
+            && incoming().status in ['waiting', 'playing']
+            && existing().hostUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['seats', 'memberUids', 'status', 'turn', 'updatedAt'])
+          )
+          ||
+          // Action 3: Active move during playing state
+          (
+            existing().status == 'playing'
+            && incoming().status == 'playing'
+            && request.auth.uid in existing().memberUids
+            && incoming().moveCount >= existing().moveCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'pieces', 'turn', 'moveCount', 'castling', 'enPassant', 'lastMove',
+              'recentMoves', 'eliminated', 'seats', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 4: Finish game atomically with MatchRecord creation (Terminal State Locking)
+          (
+            existing().status == 'playing'
+            && incoming().status == 'finished'
+            && incoming().matchRecorded == true
+            && request.auth.uid in existing().memberUids
+            && existsAfter(/databases/$(database)/documents/matches/$(roomId))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'pieces', 'turn', 'moveCount', 'castling', 'enPassant', 'lastMove',
+              'recentMoves', 'eliminated', 'seats', 'status', 'winnerColor', 'matchRecorded', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(roomId)
+        && existing().hostUid == request.auth.uid
+        && existing().status == 'waiting';
+
+      // 4b. Room Chat Messages Subcollection (Master Gate)
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId);
+        allow list: if isSignedIn() && resource.data.roomId == roomId && isRoomMember(roomId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), roomId)
+          && incoming().messageId == messageId
+          && incoming().createdAt == request.time
+          && isRoomMember(roomId);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 5. Immutable Match History
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && (resource.data.isPublic == true || request.auth.uid in resource.data.participantUids);
+      allow list: if isSignedIn() && (resource.data.isPublic == true || request.auth.uid in resource.data.participantUids);
+
+      allow create: if isVerifiedUser()
+        && isValidId(matchId)
+        && isValidMatch(incoming())
+        && incoming().matchId == matchId
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/rooms/$(matchId))
+        && request.auth.uid in get(/databases/$(database)/documents/rooms/$(matchId)).data.memberUids
+        && getAfter(/databases/$(database)/documents/rooms/$(matchId)).data.status == 'finished';
+
+      allow update, delete: if false;
+    }
+  }
+}

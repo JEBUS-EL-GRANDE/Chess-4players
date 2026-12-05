@@ -1,0 +1,6 @@
+{
+  "name": "Cuatro Coronas — Ajedrez 4 Jugadores",
+  "description": "Variante competitiva de ajedrez para 4 jugadores en tiempo real con bots de múltiples niveles, ranking Elo 1500, chat en sala, historial y estadísticas en Astro y Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
