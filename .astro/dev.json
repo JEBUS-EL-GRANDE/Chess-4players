@@ -1,0 +1,18 @@
+{
+	"pid": 13252,
+	"port": 3000,
+	"url": "http://localhost:3000",
+	"urls": {
+		"local": [
+			"http://localhost:3000/"
+		],
+		"network": [
+			"http://192.168.1.26:3000/"
+		],
+		"networkInterfaceNames": [
+			"wlan0"
+		]
+	},
+	"background": false,
+	"startedAt": "2026-12-05T18:25:14.480Z"
+}
